@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sherpa.local/schemas/artifact.schema.json",
+  "title": "Sherpa Artifact",
+  "type": "object",
+  "required": [
+    "envelope",
+    "body"
+  ],
+  "properties": {
+    "envelope": {
+      "$ref": "#/$defs/envelope"
+    },
+    "body": {
+      "$ref": "#/$defs/body"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "envelope": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "session_id",
+        "call_id",
+        "intent_label",
+        "intent_slug",
+        "worker_id",
+        "spec_signature",
+        "created_at",
+        "status",
+        "attempt",
+        "started_at",
+        "finished_at",
+        "duration_ms",
+        "exit_code",
+        "error",
+        "tooling"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^session_[A-Za-z0-9_-]+$"
+        },
+        "call_id": {
+          "type": "string",
+          "pattern": "^[0-9]{3,}$"
+        },
+        "intent_label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "intent_slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "worker_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec_signature": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "short_spec_signature": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{6,8}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "success",
+            "failed",
+            "skipped",
+            "canceled"
+          ]
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "finished_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exit_code": {
+          "type": "integer"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/error"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tooling": {
+          "$ref": "#/$defs/tooling"
+        },
+        "context": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "timeout",
+            "tool_error",
+            "schema_validation_failed",
+            "execution_failed"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "tooling": {
+      "type": "object",
+      "required": [
+        "orchestrator",
+        "worker",
+        "prompt_fingerprint"
+      ],
+      "properties": {
+        "orchestrator": {
+          "$ref": "#/$defs/tool"
+        },
+        "worker": {
+          "$ref": "#/$defs/tool"
+        },
+        "prompt_fingerprint": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "additionalProperties": true
+    },
+    "tool": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "body": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "output_kind",
+        "summary",
+        "provenance",
+        "details",
+        "attachments"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "output_kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string"
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/provenance"
+          }
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attachment"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "start_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "attachment": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string"
+        },
+        "content_type": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
