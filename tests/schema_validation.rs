@@ -1,4 +1,4 @@
-use jsonschema::JSONSchema;
+use jsonschema::{Validator, validator_for};
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -9,25 +9,23 @@ fn schema_path(name: &str) -> PathBuf {
         .join(name)
 }
 
-fn load_schema(name: &str) -> JSONSchema {
+fn load_validator(name: &str) -> Validator {
     let raw = fs::read_to_string(schema_path(name))
         .unwrap_or_else(|err| panic!("failed to read schema {name}: {err}"));
     let value: Value = serde_json::from_str(&raw)
         .unwrap_or_else(|err| panic!("invalid JSON in schema {name}: {err}"));
-    JSONSchema::compile(&value)
-        .unwrap_or_else(|err| panic!("schema {name} failed to compile: {err}"))
+    validator_for(&value).unwrap_or_else(|err| panic!("schema {name} failed to compile: {err}"))
 }
 
-fn assert_valid(validator: &JSONSchema, value: &Value, label: &str) {
-    if let Err(errors) = validator.validate(value) {
-        let messages: Vec<String> = errors.map(|err| err.to_string()).collect();
-        panic!("{label} failed validation: {}", messages.join(" | "));
+fn assert_valid(validator: &Validator, value: &Value, label: &str) {
+    if let Err(error) = validator.validate(value) {
+        panic!("{label} failed validation: {error}");
     }
 }
 
 #[test]
 fn plan_schema_loads_and_accepts_design_sample() {
-    let validator = load_schema("plan.schema.json");
+    let validator = load_validator("plan.schema.json");
 
     let sample_plan = serde_json::json!({
         "schema_version": "1.0",
@@ -54,7 +52,7 @@ fn plan_schema_loads_and_accepts_design_sample() {
 
 #[test]
 fn artifact_schema_loads_and_accepts_design_sample() {
-    let validator = load_schema("artifact.schema.json");
+    let validator = load_validator("artifact.schema.json");
 
     let sample_artifact = serde_json::json!({
         "envelope": {
